@@ -1,0 +1,281 @@
+body {
+    font-family: 'helvetica', sans-serif;
+    color: #525252;
+    user-select: none;
+}
+
+.container {
+    width: 1000px;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    height: 100vh;
+    background: #fff;
+}
+
+
+.tempo {
+    font-size: 3.0em;
+    color: #fff;
+    text-align: center;
+    font-weight: bold;
+}
+
+.tempo-text {
+    font-size: 1.2em;
+    text-transform: uppercase;
+    text-align: center;
+    color: #fff;
+}
+
+
+.tempo-settings .adjust-tempo-btn {
+
+   
+    font-size: 25px;
+    border-radius: 0%;
+
+    text-align: center;
+    cursor: pointer;
+
+    color: #fff;
+}
+
+.tempo-settings .decrease-tempo {
+    line-height: 54px;
+}
+.tempo-settings .increase-tempo {
+    line-height: 54px;
+}
+
+.slider {
+    -webkit-appearance: none;
+    background: #0000;
+    width: 100%;
+}
+.slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+}
+
+.slider:focus {
+    outline: none;
+}
+
+
+.slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+    margin-top: -7px;
+}
+.slider::-moz-range-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+    border: none;
+}
+
+.slider::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 2px;
+    margin-top: 29px;
+    background: #bbb;
+}
+
+.slider::-moz-range-track {
+    width: 2px;
+    margin-top: 29px;
+    background: #bbb;
+}
+
+.slider2 {
+    appearance: slider-vertical;
+    height: 240px;
+    -webkit-filter: grayscale(100%); /* Safari 6.0 - 9.0 */
+    filter: grayscale(100%);
+
+}
+
+
+
+.slider2::-webkit-slider-runnable-track {
+
+    
+    height: 100%;
+  
+
+}
+
+.slider2::-moz-range-track {
+
+}
+
+
+  
+
+.start-stop {
+   
+    cursor: pointer;
+}
+
+.drone-stop {
+    
+    font-size: 1.2em;
+    text-align: center;
+
+    border-radius: 0%;
+    border: 2px solid #fff;
+    color: #fff;
+    line-height: 60px;
+    cursor: pointer;
+}
+
+.title {
+    background: #222;
+    border: 2px solid #fff;
+    height: 30px;
+    line-height: 28px;
+    text-align: center;
+    font-size: 1.2em;
+
+    color: #fff;
+}
+
+.h30 {
+ 
+    border: 0px solid #fff;
+    height: 30px;
+    line-height: 28px;
+    text-align: center;
+ 
+}
+
+
+
+
+.vol {
+    background: hsl(40, 23%, 87%);
+    border: 2px solid #fff;
+    height: 270px;
+    line-height: 265px;
+    text-align: center;
+}
+
+.d1 {
+    background: #478566;
+    border: 2px solid #fff;
+    height: 60px;
+    font-size: 1.2em;
+    text-align: center;
+    color: #fff;
+    line-height: 58px;
+    text-align: center;
+    cursor: pointer;
+}
+
+.d2 {
+    background: hsl(150, 60%, 17%);
+    border: 2px solid #fff;
+    height: 60px;
+    line-height: 56px;
+    text-align: center;
+    font-size: 1.2em;
+
+    color: #fff;
+    cursor: pointer;
+}
+
+
+.m2 {
+    background:  hsl(210, 60%, 17%);
+    border: 2px solid #fff;
+    height: 60px;
+    line-height: 56px;
+    text-align: center;
+    font-size: 1.2em;
+
+    color: #fff;
+}
+
+.m22 {
+    background:   hsl(210, 43%, 28%);
+    border: 2px solid #fff;
+    height: 60px;
+    line-height: 28px;
+    text-align: center;
+    font-size: 1.2em;
+
+    color: #fff;
+    cursor: pointer;
+}
+
+.bm {
+    background:   hsl(40, 0%, 28%);
+    border: 2px solid #fff;
+    height: 60px;
+    line-height: 28px;
+    text-align: center;
+    font-size: 1.2em;
+    text-decoration: none;
+    color: #fff;
+    cursor: pointer;
+}
+
+.bm a {
+    color: #FFFFFF;
+    text-decoration: none;
+}
+
+
+.m1 {
+    background: #476685;
+    border: 2px solid #fff;
+    height: 60px;
+    line-height: 58px;
+    text-align: center;
+    font-size: 1.2em;
+    text-align: center;
+    color: #fff;
+    cursor: pointer;
+}
+
+.v1 {
+    margin-left: 0;
+    background: #294766;
+    border: 2px solid #fff;
+    height: 60px;
+    line-height: 58px;
+    text-align: center;
+    font-size: .2em;
+
+    color: #fff;
+    cursor: pointer;
+    
+}
+
+.n1 {
+    background: #b3c4d6;
+    // hsl(225, 18%, 76%);
+    border: 2px solid #fff;
+    height: 60px;
+    line-height: 58px;
+    text-align: center;
+    cursor: pointer;
+}
+
+
+.hov:hover, .bm:hover, .m22:hover, .n1:hover, .v1:hover ,.m1:hover ,.start-stop:hover, .d1:hover {
+    opacity: 0.75;
+
+}
+
+
+
+
+
