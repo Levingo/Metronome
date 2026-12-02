@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Practice</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #fff; font-family: system-ui, Arial, sans-serif; }
+  body { user-select: none; touch-action: manipulation; }
+  #app {
+    display: grid; gap: 3px; padding: 3px; width: 100vw; height: 100vh; height: 100dvh;
+    grid-template-columns: repeat(13, minmax(0, 1fr)) repeat(3, minmax(0, .95fr));
+    grid-template-rows: repeat(5, minmax(0, 1fr)) 8px repeat(2, minmax(0, 1fr)) minmax(0, 1fr);
+  }
+  button { border: 0; font: inherit; font-size: clamp(11px, 1.45vw, 20px); color: #000; cursor: pointer;
+           white-space: pre-line; line-height: 1.15; overflow: hidden; }
+  button:active:not(:disabled) { filter: brightness(.88); }
+  button:disabled { opacity: .45; cursor: default; }
+  #stopAll { grid-column: 1 / 4; background: #ffa8a8; }
+  #slow { grid-column: 4 / 6; } #fast { grid-column: 6 / 8; }
+  .speed { background: #168466; color: #fff; }
+  .speed.on { background: #ffe600; color: #000; font-weight: 700; box-shadow: inset 0 0 0 3px #168466; }
+  .rec { background: #aed095; }
+  #recVideo { grid-column: 8 / 10; } #recAudio { grid-column: 10 / 12; } #replay { grid-column: 12 / 14; }
+  .rec.on { background: #d32f2f; color: #fff; font-weight: 700; }
+  #replay.on { background: #1565c0; color: #fff; font-weight: 700; }
+  .volHead { grid-column: 14 / 17; background: #ddd; display: flex; align-items: center; justify-content: center;
+             font-size: clamp(11px, 1.45vw, 20px); }
+  .vol { grid-row: 2 / 6; background: #ddd; display: flex; flex-direction: column; align-items: center;
+         padding: 6px 0; min-height: 0; font-size: clamp(9px, 1.05vw, 15px); gap: 4px; }
+  .vol input { writing-mode: vertical-lr; direction: rtl; flex: 1; min-height: 0; width: 70%; touch-action: none; }
+  #volM { grid-column: 14; } #volD { grid-column: 15; } #volR { grid-column: 16; }
+  .bpm { background: #b4c7de; }
+  .bpm.on { background: #ff8f00; font-weight: 800; box-shadow: inset 0 0 0 3px #7a3d00; }
+  #piano { grid-column: 1 / 14; grid-row: 7 / 9; position: relative; display: flex; gap: 3px;
+           background: #666; padding: 4px; min-height: 0; }
+  .white { flex: 1; background: #fff; display: flex; align-items: flex-end; justify-content: center;
+           padding-bottom: 6px; border-radius: 0 0 6px 6px; }
+  .black { position: absolute; top: 4px; height: 60%; width: 8.5%; background: #222; color: #fff; z-index: 1;
+           display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px;
+           border-radius: 0 0 5px 5px; }
+  .white.on, .black.on { background: #ff8f00; color: #000; font-weight: 800; }
+  .side { grid-column: 14 / 17; background: #7ed321; }
+  #startDrone { grid-row: 7; } #stopDrone { grid-row: 8; background: #ff6e6e; } #playSeq { grid-row: 9; }
+  #newSeq { grid-column: 1 / 4; grid-row: 9; background: #ffc000; }
+  #ticksBtn { grid-column: 4 / 6; grid-row: 9; background: #ffc000; }
+  .slot { grid-row: 9; background: #ffb570; border: 4px solid transparent; }
+  .slot.playing { background: #e65100; color: #fff; font-weight: 800; }
+  .slot.sel { border-color: #0d47a1; }
+  #ticksMenu { grid-column: 1 / 14; grid-row: 7 / 9; z-index: 3; background: #444; display: none;
+               grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(2, 1fr); gap: 5px; padding: 6px; }
+  #ticksMenu button { background: #ffc000; }
+  #ticksMenu button.on { background: #e65100; color: #fff; }
+  .cover { display: none; z-index: 5; background: #000; min-height: 0; min-width: 0; }
+  #videoBox { grid-column: 1 / 16; grid-row: 2 / 10; }
+  #videoFill { grid-column: 16; grid-row: 6 / 10; background: #fff; margin-left: -3px; }
+  #videoBox video { width: 100%; height: 100%; object-fit: contain; display: block; }
+  body.watching .cover { display: block; }
+  #msg { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); max-width: 90%; z-index: 10;
+         background: #222; color: #fff; padding: 10px 16px; border-radius: 6px; display: none; }
+  #rotate { display: none; }
+  @media (orientation: portrait) and (max-width: 900px) {
+    #rotate { display: flex; position: fixed; inset: 0; z-index: 20; background: #fff; align-items: center;
+              justify-content: center; font-size: 22px; text-align: center; padding: 24px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <button id="stopAll">Stop All</button>
+  <button id="slow" class="speed">Speed Up Slow</button>
+  <button id="fast" class="speed">Speed Up Fast</button>
+  <button id="recVideo" class="rec">Record Video</button>
+  <button id="recAudio" class="rec">Record Audio</button>
+  <button id="replay" class="rec" disabled>Replay</button>
+  <div class="volHead">Volume</div>
+  <label class="vol" id="volM">Metro<input type="range" min="0" max="100" data-vol="metro" aria-label="Metronome volume"></label>
+  <label class="vol" id="volD">Drone<input type="range" min="0" max="100" data-vol="drone" aria-label="Drone volume"></label>
+  <label class="vol" id="volR">Replay<input type="range" min="0" max="100" data-vol="replay" aria-label="Replay volume"></label>
+
+  <div id="piano"></div>
+  <div id="ticksMenu"></div>
+  <button id="startDrone" class="side">Start Drone</button>
+  <button id="stopDrone" class="side">Stop Drone</button>
+  <button id="newSeq">New Sequence</button>
+  <button id="ticksBtn"></button>
+  <button id="playSeq" class="side">Play Sequence</button>
+
+  <div id="videoBox" class="cover"><video id="player" playsinline></video></div>
+  <div id="videoFill" class="cover"></div>
+</div>
+<div id="msg"></div>
+<div id="rotate">Please turn the tablet to landscape.</div>
+
+<script>
+'use strict';
+const BPMS = [40,42,44,46,48,50,52,54,56,58,60,64,68,
+              72,76,80,84,88,92,96,100,104,108,112,116,120,
+              124,128,132,136,140,144,148,152,156,160,164,168,172,
+              176,180,184,188,192,196,200,204,208,216,224,232,240];
+const MAX_BPM = 240;
+const FILES  = ['C','Cis','D','Dis','E','F','Fis','G','Gis','A','B','H'];
+const LABELS = ['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
+const RAMP_TICKS = { slow: 8, fast: 2 };
+const $ = id => document.getElementById(id);
+const app = $('app');
+
+/* ---------- audio setup and volume ---------- */
+const ctx = new (window.AudioContext || window.webkitAudioContext)();
+const gains = {};
+const volumes = { metro: 80, drone: 60, replay: 100 };
+try { Object.assign(volumes, JSON.parse(localStorage.getItem('profVolumes')) || {}); } catch (e) {}
+for (const input of document.querySelectorAll('input[data-vol]')) {
+  const key = input.dataset.vol;
+  gains[key] = ctx.createGain();
+  gains[key].gain.value = volumes[key] / 100;
+  gains[key].connect(ctx.destination);
+  input.value = volumes[key];
+  input.addEventListener('input', () => {
+    volumes[key] = Number(input.value);
+    gains[key].gain.value = volumes[key] / 100;
+    try { localStorage.setItem('profVolumes', JSON.stringify(volumes)); } catch (e) {}
+  });
+}
+
+let msgTimer;
+function message(text) {
+  $('msg').textContent = text;
+  $('msg').style.display = 'block';
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => $('msg').style.display = 'none', 6000);
+}
+
+let tickBuffer = null;
+const noteBuffers = [];
+async function loadSound(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(url);
+  return ctx.decodeAudioData(await res.arrayBuffer());
+}
+/* cut the silence which mp3 files have at both ends, so loops have no gap */
+function soundRange(buf) {
+  const data = buf.getChannelData(0);
+  let peak = 0;
+  for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
+  const limit = peak * 0.02;
+  let a = 0, b = data.length - 1;
+  while (a < b && Math.abs(data[a]) < limit) a++;
+  while (b > a && Math.abs(data[b]) < limit) b--;
+  return { start: a / buf.sampleRate, length: Math.max((b - a) / buf.sampleRate, 0.05) };
+}
+(async function loadAll() {
+  const missing = [];
+  const jobs = [loadSound('click2.mp3').then(b => tickBuffer = b).catch(() => missing.push('click2.mp3'))];
+  FILES.forEach((f, i) => jobs.push(
+    loadSound('drones/' + f + '.mp3')
+      .then(b => noteBuffers[i] = { buf: b, ...soundRange(b) })
+      .catch(() => missing.push('drones/' + f + '.mp3'))));
+  await Promise.all(jobs);
+  if (missing.length) message('Could not load: ' + missing.join(', ') +
+    (location.protocol === 'file:' ? ' — open the page from a web address, not as a local file.' : ''));
+})();
+
+/* ---------- drone voices (looped with crossfade) ---------- */
+const voices = new Set();
+function startVoice(note, when) {
+  const sample = noteBuffers[note];
+  if (!sample) return null;
+  const out = ctx.createGain();
+  out.gain.value = 0;
+  out.gain.setValueAtTime(0, when);
+  out.gain.linearRampToValueAtTime(1, when + 0.03);
+  out.connect(gains.drone);
+  const fade = Math.min(0.6, sample.length * 0.25);
+  const steps = 32;
+  const up = new Float32Array(steps), down = new Float32Array(steps);
+  for (let i = 0; i < steps; i++) {
+    up[i] = Math.sin(i / (steps - 1) * Math.PI / 2);
+    down[i] = Math.cos(i / (steps - 1) * Math.PI / 2);
+  }
+  const voice = { out, sources: new Set(), next: when, first: true, timer: null };
+  const fill = () => {
+    while (voice.next < ctx.currentTime + 2) {
+      const t = Math.max(voice.next, ctx.currentTime);
+      const src = ctx.createBufferSource();
+      const g = ctx.createGain();
+      src.buffer = sample.buf;
+      src.connect(g).connect(out);
+      if (!voice.first) g.gain.setValueCurveAtTime(up, t, fade);
+      g.gain.setValueCurveAtTime(down, t + sample.length - fade, fade * 0.999);
+      src.start(t, sample.start, sample.length);
+      voice.sources.add(src);
+      src.onended = () => voice.sources.delete(src);
+      voice.first = false;
+      voice.next = t + sample.length - fade;
+    }
+  };
+  fill();
+  voice.timer = setInterval(fill, 500);
+  voices.add(voice);
+  return voice;
+}
+function stopVoice(voice, when) {
+  const t = Math.max(when, ctx.currentTime);
+  const g = voice.out.gain;
+  if (when <= ctx.currentTime) {          // immediate stop
+    const v = g.value;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(v, t);
+  } else {
+    g.setValueAtTime(1, t);
+  }
+  g.linearRampToValueAtTime(0, t + 0.05);
+  clearInterval(voice.timer);
+  voice.sources.forEach(s => { try { s.stop(t + 0.06); } catch (e) {} });
+  voices.delete(voice);
+}
+
+let drone = { note: null, voice: null };
+let lastNote = 0;
+function setDrone(note, when = ctx.currentTime) {
+  if (note === drone.note && drone.voice) return;   // same note keeps sounding
+  if (drone.voice) stopVoice(drone.voice, when);
+  drone = { note, voice: note === null ? null : startVoice(note, when) };
+  if (note !== null) lastNote = note;
+}
+function silenceDrone() {
+  voices.forEach(v => stopVoice(v, ctx.currentTime));
+  drone = { note: null, voice: null };
+}
+
+/* ---------- sequence state ---------- */
+const seq = { slots: Array(8).fill(null), playing: false, pos: 0, count: 0, pending: null, sel: null, ticks: 4 };
+const loopLength = () => seq.slots.reduce((len, n, i) => n === null ? len : i + 1, 0);
+
+function sequenceTick(when) {
+  if (!seq.playing) return;
+  if (seq.pending !== null || seq.count >= seq.ticks) {
+    const len = loopLength();
+    seq.pos = seq.pending !== null ? seq.pending : (seq.pos + 1 >= len ? 0 : seq.pos + 1);
+    seq.pending = null;
+    seq.count = 0;
+    setDrone(seq.slots[seq.pos], when);              // empty step = metronome only
+  }
+  seq.count++;
+}
+function endSequence() {
+  seq.playing = false;
+  seq.pending = null;
+}
+
+/* ---------- metronome ---------- */
+const metro = { running: false, bpm: 80, shown: 80, speed: null, rampCount: 0, next: 0, last: 0, gen: 0 };
+const tickSources = new Set();
+
+function schedule() {
+  if (!metro.running) return;
+  if (metro.next < ctx.currentTime - 0.1) metro.next = ctx.currentTime;
+  while (metro.next < ctx.currentTime + 0.1) {
+    const when = metro.next;
+    if (tickBuffer) {
+      const src = ctx.createBufferSource();
+      src.buffer = tickBuffer;
+      src.connect(gains.metro);
+      src.start(when);
+      tickSources.add(src);
+      src.onended = () => tickSources.delete(src);
+    }
+    sequenceTick(when);
+    const bpm = metro.bpm, gen = metro.gen;
+    setTimeout(() => {
+      if (gen !== metro.gen || !metro.running) return;
+      metro.shown = bpm;
+      render();
+    }, Math.max(0, (when - ctx.currentTime) * 1000));
+    if (metro.speed && ++metro.rampCount >= RAMP_TICKS[metro.speed]) {
+      metro.bpm = Math.min(MAX_BPM, metro.bpm + 2);
+      metro.rampCount = 0;
+    }
+    metro.last = when;
+    metro.next = when + 60 / metro.bpm;
+  }
+}
+/* a worker timer keeps ticking steadily, also when the tab is in the background */
+const clock = new Worker(URL.createObjectURL(new Blob(
+  ['setInterval(() => postMessage(0), 25)'], { type: 'text/javascript' })));
+clock.onmessage = schedule;
+
+function startMetronome() {
+  if (metro.running) return;
+  ctx.resume();
+  metro.running = true;
+  metro.gen++;
+  metro.rampCount = 0;
+  metro.shown = metro.bpm;
+  metro.next = ctx.currentTime + 0.05;
+  if (seq.playing && seq.pending === null) seq.pending = seq.pos;   // resume a paused sequence
+  schedule();
+}
+function stopMetronome() {
+  metro.running = false;
+  metro.gen++;
+  tickSources.forEach(s => { try { s.stop(); } catch (e) {} });
+  tickSources.clear();
+}
+function clickBpm(bpm) {
+  if (metro.running && !metro.speed && metro.bpm === bpm) {
+    stopMetronome();
+  } else {
+    if (metro.running) metro.speed = null;           // a BPM click ends a running speed-up
+    metro.bpm = metro.shown = bpm;
+    metro.rampCount = 0;
+    if (metro.running) {
+      metro.gen++;
+      metro.next = Math.max(ctx.currentTime + 0.01, Math.min(metro.next, metro.last + 60 / bpm));
+    } else {
+      startMetronome();
+    }
+  }
+  render();
+}
+function clickSpeed(kind) {
+  metro.speed = metro.speed === kind ? null : kind;
+  metro.rampCount = 0;
+  render();
+}
+
+/* ---------- drone and sequence controls ---------- */
+function clickKey(note) {
+  ctx.resume();
+  if (seq.sel !== null) {
+    seq.slots[seq.sel] = note;
+    if (seq.playing && seq.pos === seq.sel) setDrone(note);
+    seq.sel = seq.sel < 7 ? seq.sel + 1 : null;
+  } else if (!seq.playing && drone.note === note) {
+    silenceDrone();
+  } else {
+    endSequence();
+    setDrone(note);
+  }
+  render();
+}
+function clickSlot(i) {
+  if (seq.sel === i) {
+    seq.sel = null;
+  } else {
+    seq.sel = i;
+    if (seq.playing) seq.pending = i;
+  }
+  render();
+}
+function newSequence() {
+  endSequence();
+  silenceDrone();
+  seq.slots.fill(null);
+  seq.sel = 0;
+  render();
+}
+function playSequence() {
+  ctx.resume();
+  if (!seq.playing) {
+    silenceDrone();
+    seq.playing = true;
+    seq.sel = null;
+  }
+  seq.pos = 0;
+  seq.pending = 0;
+  startMetronome();
+  render();
+}
+function startDrone() {
+  ctx.resume();
+  endSequence();
+  seq.sel = null;
+  setDrone(drone.note !== null ? drone.note : lastNote);
+  render();
+}
+function stopDrone() {
+  endSequence();
+  seq.sel = null;
+  silenceDrone();
+  render();
+}
+
+/* ---------- recording and replay ---------- */
+const player = $('player');
+ctx.createMediaElementSource(player).connect(gains.replay);
+let recording = null;   // the running recording
+let take = null;        // the last finished recording
+let request = 0;        // cancels outdated camera/microphone requests
+let replaying = false;
+
+async function toggleRecord(type) {
+  if (recording && recording.type === type) { await stopRecording(); return; }
+  ctx.resume();
+  stopReplay();
+  const stopped = stopRecording();
+  const mine = ++request;
+  await stopped;
+  if (mine !== request) return;
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      video: type === 'video' ? { facingMode: 'user' } : false
+    });
+  } catch (e) {
+    message('No access to the ' + (type === 'video' ? 'camera/microphone' : 'microphone') +
+            '. Please allow it in the browser (the page needs https).');
+    return;
+  }
+  if (mine !== request) { stream.getTracks().forEach(t => t.stop()); return; }
+  const recorder = new MediaRecorder(stream);
+  const chunks = [];
+  const rec = { type, recorder, start: Date.now() };
+  rec.done = new Promise(resolve => {
+    recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      if (chunks.length) {
+        if (take) URL.revokeObjectURL(take.url);
+        take = { type, url: URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType })) };
+      }
+      if (recording === rec) { clearInterval(rec.timer); recording = null; }
+      render();
+      resolve();
+    };
+  });
+  recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  recorder.start(1000);
+  rec.timer = setInterval(render, 250);
+  recording = rec;
+  render();
+}
+function stopRecording() {
+  request++;
+  const rec = recording;
+  if (!rec) return Promise.resolve();
+  clearInterval(rec.timer);
+  if (rec.recorder.state !== 'inactive') rec.recorder.stop();
+  return rec.done;
+}
+async function toggleReplay() {
+  if (replaying) { stopReplay(); return; }
+  ctx.resume();
+  const stopped = stopRecording();
+  const mine = request;
+  await stopped;
+  if (mine !== request || !take) return;
+  stopMetronome();
+  stopDrone();
+  replaying = true;
+  player.src = take.url;
+  document.body.classList.toggle('watching', take.type === 'video');
+  render();
+  player.play().catch(() => { if (replaying) { stopReplay(); message('Could not play the recording.'); } });
+}
+function stopReplay() {
+  if (!replaying) return;
+  replaying = false;
+  player.pause();
+  player.removeAttribute('src');
+  player.load();
+  document.body.classList.remove('watching');
+  render();
+}
+player.addEventListener('ended', stopReplay);
+
+function stopAll() {
+  stopMetronome();
+  metro.speed = null;
+  stopRecording();
+  stopReplay();
+  stopDrone();
+}
+
+/* ---------- build the screen ---------- */
+function button(parent, cls, text, onClick) {
+  const b = document.createElement('button');
+  b.className = cls;
+  b.textContent = text;
+  b.addEventListener('click', onClick);
+  parent.appendChild(b);
+  return b;
+}
+const bpmButtons = BPMS.map((bpm, i) => {
+  const b = button(app, 'bpm', bpm, () => clickBpm(bpm));
+  b.style.gridRow = 2 + Math.floor(i / 13);
+  b.style.gridColumn = 1 + i % 13;
+  return b;
+});
+const keys = [];
+let whites = 0;
+LABELS.forEach((label, note) => {
+  const black = [1, 3, 6, 8, 10].includes(note);
+  const key = button($('piano'), black ? 'black' : 'white', label, () => clickKey(note));
+  if (black) key.style.left = `calc(${whites / 7 * 100}% - 4.25%)`;
+  else whites++;
+  keys[note] = key;
+});
+const slotButtons = seq.slots.map((_, i) => {
+  const b = button(app, 'slot', '', () => clickSlot(i));
+  b.style.gridColumn = 6 + i;
+  return b;
+});
+const tickButtons = [1,2,3,4,5,6,7,8,12,16,24,32].map(n =>
+  [n, button($('ticksMenu'), '', n, () => { seq.ticks = n; $('ticksMenu').style.display = 'none'; render(); })]);
+
+$('stopAll').onclick = stopAll;
+$('slow').onclick = () => clickSpeed('slow');
+$('fast').onclick = () => clickSpeed('fast');
+$('recVideo').onclick = () => toggleRecord('video');
+$('recAudio').onclick = () => toggleRecord('audio');
+$('replay').onclick = toggleReplay;
+$('startDrone').onclick = startDrone;
+$('stopDrone').onclick = stopDrone;
+$('newSeq').onclick = newSequence;
+$('playSeq').onclick = playSequence;
+$('ticksBtn').onclick = () => {
+  const menu = $('ticksMenu');
+  menu.style.display = menu.style.display === 'grid' ? 'none' : 'grid';
+};
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#ticksMenu, #ticksBtn')) $('ticksMenu').style.display = 'none';
+});
+
+const clockText = ms => {
+  const s = Math.floor(ms / 1000);
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+};
+function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+
+function render() {
+  const lit = new Set();
+  if (metro.running) {
+    const below = BPMS.filter(b => b <= metro.shown).pop();
+    const above = BPMS.find(b => b >= metro.shown);
+    lit.add(below).add(above);
+  }
+  bpmButtons.forEach((b, i) => b.classList.toggle('on', lit.has(BPMS[i])));
+  $('slow').classList.toggle('on', metro.speed === 'slow');
+  $('fast').classList.toggle('on', metro.speed === 'fast');
+  keys.forEach((k, i) => k.classList.toggle('on', drone.note === i));
+  slotButtons.forEach((b, i) => {
+    setText(b, seq.slots[i] === null ? '' : LABELS[seq.slots[i]]);
+    b.classList.toggle('playing', seq.playing && seq.pending === null && seq.pos === i);
+    b.classList.toggle('sel', seq.sel === i);
+  });
+  setText($('ticksBtn'), 'Ticks Per\nBass Note\n' + seq.ticks);
+  tickButtons.forEach(([n, b]) => b.classList.toggle('on', n === seq.ticks));
+  setText($('playSeq'), seq.playing ? 'Restart Sequence' : 'Play Sequence');
+  for (const [id, type, name] of [['recVideo', 'video', 'Video'], ['recAudio', 'audio', 'Audio']]) {
+    const on = !!recording && recording.type === type;
+    $(id).classList.toggle('on', on);
+    setText($(id), on ? `Stop Recording ${name}\n${clockText(Date.now() - recording.start)}` : 'Record ' + name);
+  }
+  $('replay').disabled = !take && !recording && !replaying;
+  $('replay').classList.toggle('on', replaying);
+  setText($('replay'), replaying ? 'Stop Playing' : 'Replay');
+}
+render();
+
+/* ---------- keep the screen awake ---------- */
+let wakeLock = null;
+async function keepAwake() {
+  if (!navigator.wakeLock || document.visibilityState !== 'visible' || (wakeLock && !wakeLock.released)) return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', keepAwake);
+document.addEventListener('click', keepAwake);
+keepAwake();
+</script>
+</body>
+</html>
