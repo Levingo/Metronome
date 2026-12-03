@@ -69,11 +69,79 @@
   body.watching .cover { display: block; }
   #msg { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); max-width: 90%; z-index: 10;
          background: #222; color: #fff; padding: 10px 16px; border: 2px solid #fff; display: none; }
-  #rotate { display: none; }
-  @media (orientation: portrait) and (max-width: 900px) {
-    #rotate { display: flex; position: fixed; inset: 0; z-index: 20; background: var(--key); align-items: center;
-              justify-content: center; font-size: 22px; text-align: center; padding: 24px; }
-  }
+  #volBtn { display: none; background: var(--green); color: #fff; }
+
+  /* ---------- tablet, vertical ---------- */
+  body.port #app { grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-rows: repeat(9, minmax(0, 1fr)) 6px minmax(0, 1fr) repeat(2, minmax(0, 1.15fr)) minmax(0, 1fr); }
+  body.port button, body.port .volHead, body.port .vol { font-size: clamp(11px, 2.1vmin, 22px); }
+  body.port .bpm, body.port .slot { font-size: clamp(13px, 2.6vmin, 26px); }
+  body.port .rec.on { font-size: clamp(10px, 1.8vmin, 19px); }
+  body.port #stopAll { grid-area: 1 / 1 / 2 / 4; }
+  body.port #slow { grid-area: 1 / 4 / 2 / 6; }
+  body.port #fast { grid-area: 1 / 6 / 2 / 8; }
+  body.port .volHead { grid-area: 1 / 8 / 2 / 11; }
+  body.port #volM { grid-area: 2 / 8 / 7 / 9; }
+  body.port #volD { grid-area: 2 / 9 / 7 / 10; }
+  body.port #volR { grid-area: 2 / 10 / 7 / 11; }
+  body.port #recVideo { grid-area: 7 / 8 / 8 / 11; }
+  body.port #recAudio { grid-area: 8 / 8 / 9 / 11; }
+  body.port #replay { grid-area: 9 / 8 / 10 / 11; }
+  body.port #stopDrone { grid-area: 11 / 1 / 12 / 4; }
+  body.port #startDrone { grid-area: 11 / 4 / 12 / 7; }
+  body.port #playSeq { grid-area: 11 / 7 / 12 / 9; }
+  body.port #newSeq { grid-area: 11 / 9 / 12 / 11; background: var(--gold); }
+  body.port #piano, body.port #ticksMenu { grid-area: 12 / 1 / 14 / 11; }
+  body.port #ticksBtn { grid-area: 14 / 1 / 15 / 3; }
+  body.port .slot { grid-row: 14; }
+
+  /* ---------- phone, always vertical ---------- */
+  body.phone #app { gap: 3px; padding: 4px; grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(10, minmax(0, 1fr)) repeat(2, minmax(0, 1.5fr)) minmax(0, 1.1fr); }
+  body.phone button, body.phone .vol { font-size: clamp(11px, 3.6vmin, 17px); }
+  body.phone .bpm { font-size: clamp(13px, 4.4vmin, 20px); }
+  body.phone .rec.on { font-size: clamp(9px, 2.9vmin, 14px); box-shadow: inset 0 0 0 2px #fff; }
+  body.phone .speed.on, body.phone #replay.on { box-shadow: inset 0 0 0 2px #fff; }
+  body.phone #recVideo { grid-area: 1 / 1 / 2 / 3; }
+  body.phone #recAudio { grid-area: 1 / 3 / 2 / 5; }
+  body.phone #replay { grid-area: 1 / 5 / 2 / 7; }
+  body.phone #stopAll { grid-area: 2 / 1 / 3 / 3; }
+  body.phone #slow { grid-area: 2 / 3 / 3 / 5; }
+  body.phone #fast { grid-area: 2 / 5 / 3 / 7; }
+  body.phone #piano { grid-area: 11 / 1 / 13 / 7; padding: 4px; gap: 2px; }
+  body.phone .black { top: 4px; width: 9.5%; font-size: clamp(9px, 3vmin, 14px); }
+  body.phone #stopDrone { grid-area: 13 / 1 / 14 / 4; }
+  body.phone #volBtn { display: block; grid-area: 13 / 4 / 14 / 7; }
+  body.phone #volBtn.on { background: var(--gold); color: var(--frame); }
+  body.phone .volHead, body.phone .vol, body.phone #startDrone, body.phone #playSeq,
+  body.phone #newSeq, body.phone #ticksBtn, body.phone .slot, body.phone #ticksMenu { display: none !important; }
+  body.phone.volopen .vol { display: flex !important; z-index: 4; box-shadow: 0 0 0 3px var(--frame); }
+  body.phone.volopen #volM { grid-area: 3 / 1 / 11 / 3; }
+  body.phone.volopen #volD { grid-area: 3 / 3 / 11 / 5; }
+  body.phone.volopen #volR { grid-area: 3 / 5 / 11 / 7; }
+
+  /* ---------- video replay on vertical screens ---------- */
+  body.port.watching #app > *, body.phone.watching #app > * { display: none !important; }
+  body.port.watching #app { grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr) minmax(0, 12fr) minmax(0, 1fr); }
+  body.port.watching #app > #stopAll { display: block !important; grid-area: 1 / 1; }
+  body.port.watching #app > #recVideo { display: block !important; grid-area: 1 / 2; }
+  body.port.watching #app > #recAudio { display: block !important; grid-area: 1 / 3; }
+  body.port.watching #app > #replay { display: block !important; grid-area: 1 / 4; }
+  body.port.watching #app > #videoBox { display: block !important; grid-area: 2 / 1 / 3 / 5; }
+  body.port.watching #app > #volR { display: flex !important; grid-area: 3 / 1 / 4 / 5; }
+  body.phone.watching #app { grid-template-rows: repeat(2, minmax(0, 1fr)) minmax(0, 10fr) minmax(0, 1.2fr); }
+  body.phone.watching #app > .rec, body.phone.watching #app > .speed,
+  body.phone.watching #app > #stopAll { display: block !important; }
+  body.phone.watching #app > #videoBox { display: block !important; grid-area: 3 / 1 / 4 / 7; }
+  body.phone.watching #app > #volR { display: flex !important; grid-area: 4 / 1 / 5 / 7; box-shadow: none; }
+  body.port.watching #volR, body.phone.watching #volR { flex-direction: row; padding: 0 14px; gap: 14px; }
+  body.port.watching #volR input, body.phone.watching #volR input {
+    writing-mode: horizontal-tb; direction: ltr; width: auto; min-width: 0; height: 34px; }
+  body.port.watching #volR input::-webkit-slider-runnable-track,
+  body.phone.watching #volR input::-webkit-slider-runnable-track { width: 100%; height: 8px; }
+  body.port.watching #volR input::-webkit-slider-thumb,
+  body.phone.watching #volR input::-webkit-slider-thumb { width: 18px; height: 30px; margin: -11px 0 0; }
 </style>
 </head>
 <body>
@@ -97,19 +165,27 @@
   <button id="ticksBtn"></button>
   <button id="playSeq" class="side">Play Sequence</button>
 
+  <button id="volBtn">Volume</button>
   <div id="videoBox" class="cover"><video id="player" playsinline></video></div>
   <div id="videoFill" class="cover"></div>
 </div>
 <div id="msg"></div>
-<div id="rotate">Please turn the tablet to landscape.</div>
 
 <script>
 'use strict';
-const BPMS = [40,42,44,46,48,50,52,54,56,58,60,64,68,
-              72,76,80,84,88,92,96,100,104,108,112,116,120,
-              124,128,132,136,140,144,148,152,156,160,164,168,172,
-              176,180,184,188,192,196,200,204,208,216,224,232,240];
-const MAX_BPM = 240;
+const range = (from, to, step) => Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step);
+const LAYOUTS = {
+  land:  { cols: 13, firstRow: 2, slotCol: 6,
+           bpms: [...range(40, 60, 2), ...range(64, 200, 4), 204, 208, 216, 224, 232, 240] },
+  port:  { cols: 7,  firstRow: 2, slotCol: 3,
+           bpms: [...range(40, 60, 2), ...range(64, 208, 4), 216, ...range(220, 240, 4)] },
+  phone: { cols: 6,  firstRow: 3, slotCol: 1,
+           bpms: [...range(40, 60, 2), ...range(64, 208, 4)] }
+};
+const isPhone = () => Math.min(screen.width, screen.height) < 600;
+let layout = null;
+let BPMS = LAYOUTS.land.bpms;
+const maxBpm = () => BPMS[BPMS.length - 1];
 const FILES  = ['C','Cis','D','Dis','E','F','Fis','G','Gis','A','B','H'];
 const LABELS = ['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
 const RAMP_TICKS = { slow: 8, fast: 2 };
@@ -285,7 +361,7 @@ function schedule() {
       render();
     }, Math.max(0, (when - ctx.currentTime) * 1000));
     if (metro.speed && ++metro.rampCount >= RAMP_TICKS[metro.speed]) {
-      metro.bpm = Math.min(MAX_BPM, metro.bpm + 2);
+      metro.bpm = Math.min(maxBpm(), metro.bpm + 2);
       metro.rampCount = 0;
     }
     metro.last = when;
@@ -493,12 +569,7 @@ function button(parent, cls, text, onClick) {
   parent.appendChild(b);
   return b;
 }
-const bpmButtons = BPMS.map((bpm, i) => {
-  const b = button(app, 'bpm', bpm, () => clickBpm(bpm));
-  b.style.gridRow = 2 + Math.floor(i / 13);
-  b.style.gridColumn = 1 + i % 13;
-  return b;
-});
+let bpmButtons = [];
 const keys = [];
 let whites = 0;
 LABELS.forEach((label, note) => {
@@ -510,7 +581,6 @@ LABELS.forEach((label, note) => {
 });
 const slotButtons = seq.slots.map((_, i) => {
   const b = button(app, 'slot', '', () => clickSlot(i));
-  b.style.gridColumn = 6 + i;
   return b;
 });
 const tickButtons = [1,2,3,4,5,6,7,8,12,16,24,32].map(n =>
@@ -532,6 +602,48 @@ $('ticksBtn').onclick = () => {
 };
 document.addEventListener('pointerdown', e => {
   if (!e.target.closest('#ticksMenu, #ticksBtn')) $('ticksMenu').style.display = 'none';
+});
+
+/* ---------- layouts ---------- */
+function applyLayout() {
+  const w = window.innerWidth, h = window.innerHeight;
+  const name = isPhone() ? 'phone' : (h > w ? 'port' : 'land');
+  /* a phone held sideways: turn the page back, so it stays vertical on the device */
+  if (name === 'phone' && w > h) {
+    const angle = screen.orientation ? screen.orientation.angle : window.orientation;
+    const transform = angle === 270 || angle === -90
+      ? `translateX(${w}px) rotate(90deg)` : `translateY(${h}px) rotate(-90deg)`;
+    Object.assign(app.style, { width: h + 'px', height: w + 'px', transformOrigin: '0 0', transform });
+  } else {
+    app.removeAttribute('style');
+  }
+  if (name === layout) return;
+  layout = name;
+  document.body.classList.remove('land', 'port', 'phone', 'volopen');
+  document.body.classList.add(name);
+  const set = LAYOUTS[name];
+  BPMS = set.bpms;
+  bpmButtons.forEach(b => b.remove());
+  bpmButtons = BPMS.map((bpm, i) => {
+    const b = button(app, 'bpm', bpm, () => clickBpm(bpm));
+    b.style.gridRow = set.firstRow + Math.floor(i / set.cols);
+    b.style.gridColumn = 1 + i % set.cols;
+    return b;
+  });
+  slotButtons.forEach((b, i) => b.style.gridColumn = set.slotCol + i);
+  $('ticksMenu').style.display = 'none';
+  render();
+}
+window.addEventListener('resize', applyLayout);
+if (screen.orientation) screen.orientation.addEventListener('change', applyLayout);
+
+function setVolumePanel(open) {
+  document.body.classList.toggle('volopen', open);
+  $('volBtn').classList.toggle('on', open);
+}
+$('volBtn').onclick = () => setVolumePanel(!document.body.classList.contains('volopen'));
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('.vol, #volBtn')) setVolumePanel(false);
 });
 
 const clockText = ms => {
@@ -568,7 +680,7 @@ function render() {
   $('replay').classList.toggle('on', replaying);
   setText($('replay'), replaying ? 'Stop Playing' : 'Replay');
 }
-render();
+applyLayout();
 
 /* ---------- keep the screen awake ---------- */
 let wakeLock = null;
