@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bluetooth test</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; }
+  button { display: block; width: 100%; padding: 16px; margin: 8px 0; font-size: 18px; }
+  #log { white-space: pre-wrap; font-size: 14px; }
+</style></head><body>
+<button id="tick">1. Play tick (listen to the volume)</button>
+<button data-m="A">2. Record 4 s: method A (as in the app now)</button>
+<button data-m="B">2. Record 4 s: method B (voice processing on)</button>
+<button data-m="C">2. Record 4 s: method C (device's own mic)</button>
+<button id="play" disabled>3. Play the recording, then press 1 again</button>
+<div id="log"></div>
+<audio id="player"></audio>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const log = t => $('log').textContent += t + '\n';
+const ctx = new AudioContext();
+ctx.createMediaElementSource($('player')).connect(ctx.destination);
+let tick = null;
+fetch('click2.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b))
+  .then(b => tick = b).catch(() => log('click2.mp3 not found'));
+$('tick').onclick = () => {
+  ctx.resume();
+  if (!tick) return;
+  for (let i = 0; i < 4; i++) {
+    const s = ctx.createBufferSource();
+    s.buffer = tick; s.connect(ctx.destination); s.start(ctx.currentTime + i * 0.5);
+  }
+};
+async function record(method) {
+  ctx.resume();
+  const on = method === 'B';
+  const audio = { echoCancellation: on, noiseSuppression: on, autoGainControl: on };
+  try {
+    if (method === 'C') {
+      (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
+      const mics = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+      log('Microphones: ' + mics.map(d => d.label).join(' | '));
+      const own = mics.find(d => /speakerphone/i.test(d.label));
+      if (own) audio.deviceId = { exact: own.deviceId };
+      else log('No "Speakerphone" microphone found, using the default one.');
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({ audio });
+    log('Method ' + method + ', recording with: ' + stream.getAudioTracks()[0].label);
+    const rec = new MediaRecorder(stream), chunks = [];
+    rec.ondataavailable = e => chunks.push(e.data);
+    rec.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      $('player').src = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType }));
+      $('play').disabled = false;
+      log('Recording finished.');
+    };
+    rec.start();
+    setTimeout(() => rec.stop(), 4000);
+  } catch (e) { log('Error: ' + e.message); }
+}
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => record(b.dataset.m));
+$('play').onclick = () => { ctx.resume(); $('player').play(); };
+</script></body></html>
