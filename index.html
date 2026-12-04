@@ -477,6 +477,19 @@ let take = null;        // the last finished recording
 let request = 0;        // cancels outdated camera/microphone requests
 let replaying = false;
 
+/* Record with the device's own microphone. Using a Bluetooth microphone leaves Android in
+   phone-call mode, and then everything stays very quiet. */
+async function openStream(type) {
+  const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  /* microphone names are only listed after the microphone has been opened once */
+  (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop());
+  const own = (await navigator.mediaDevices.enumerateDevices())
+    .find(d => d.kind === 'audioinput' && /^speakerphone$/i.test(d.label));
+  if (own) audio.deviceId = { exact: own.deviceId };
+  return navigator.mediaDevices.getUserMedia({
+    audio, video: type === 'video' ? { facingMode: 'user' } : false
+  });
+}
 async function toggleRecord(type) {
   if (recording && recording.type === type) { await stopRecording(); return; }
   ctx.resume();
@@ -487,10 +500,7 @@ async function toggleRecord(type) {
   if (mine !== request) return;
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-      video: type === 'video' ? { facingMode: 'user' } : false
-    });
+    stream = await openStream(type);
   } catch (e) {
     message('No access to the ' + (type === 'video' ? 'camera/microphone' : 'microphone') +
             '. Please allow it in the browser (the page needs https).');
