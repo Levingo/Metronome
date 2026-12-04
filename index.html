@@ -390,7 +390,14 @@ function stopMetronome() {
   tickSources.forEach(s => { try { s.stop(); } catch (e) {} });
   tickSources.clear();
 }
+function keepUserMetronome() {
+  if (resumeAfter) resumeAfter.metro = false;
+}
+function keepUserDrone() {
+  if (resumeAfter) { resumeAfter.seq = false; resumeAfter.note = null; }
+}
 function clickBpm(bpm) {
+  keepUserMetronome();
   if (metro.running && !metro.speed && metro.bpm === bpm) {
     stopMetronome();
   } else {
@@ -414,6 +421,7 @@ function clickSpeed(kind) {
 
 /* ---------- drone and sequence controls ---------- */
 function clickKey(note) {
+  keepUserDrone();
   ctx.resume();
   if (seq.sel !== null) {
     seq.slots[seq.sel] = note;
@@ -437,6 +445,7 @@ function clickSlot(i) {
   render();
 }
 function newSequence() {
+  keepUserDrone();
   endSequence();
   silenceDrone();
   seq.slots.fill(null);
@@ -444,6 +453,8 @@ function newSequence() {
   render();
 }
 function playSequence() {
+  keepUserDrone();
+  keepUserMetronome();
   ctx.resume();
   if (!seq.playing) {
     silenceDrone();
@@ -456,6 +467,7 @@ function playSequence() {
   render();
 }
 function startDrone() {
+  keepUserDrone();
   ctx.resume();
   endSequence();
   seq.sel = null;
@@ -476,6 +488,7 @@ let recording = null;   // the running recording
 let take = null;        // the last finished recording
 let request = 0;        // cancels outdated camera/microphone requests
 let replaying = false;
+let resumeAfter = null; // what was running when Replay was pressed
 
 /* Record with the device's own microphone. Using a Bluetooth microphone leaves Android in
    phone-call mode, and then everything stays very quiet. */
@@ -543,6 +556,7 @@ async function toggleReplay() {
   const mine = request;
   await stopped;
   if (mine !== request || !take) return;
+  resumeAfter = { metro: metro.running, seq: seq.playing, pos: seq.pos, note: drone.voice ? drone.note : null };
   stopMetronome();
   stopDrone();
   replaying = true;
@@ -558,11 +572,33 @@ function stopReplay() {
   player.removeAttribute('src');
   player.load();
   document.body.classList.remove('watching');
+  resumePractice();
   render();
+}
+function resumePractice() {
+  const was = resumeAfter;
+  resumeAfter = null;
+  if (!was) return;
+  if (was.seq) {
+    seq.playing = true;
+    seq.sel = null;
+    if (was.metro) {                  // a running sequence starts again from its first note
+      silenceDrone();
+      seq.pos = 0;
+      seq.pending = 0;
+    } else {                          // the sequence was paused: hold the same note again
+      seq.pos = was.pos;
+      if (was.note !== null) setDrone(was.note);
+    }
+  } else if (was.note !== null) {
+    setDrone(was.note);
+  }
+  if (was.metro) startMetronome();
 }
 player.addEventListener('ended', stopReplay);
 
 function stopAll() {
+  resumeAfter = null;
   stopMetronome();
   metro.speed = null;
   stopRecording();
@@ -603,7 +639,7 @@ $('recVideo').onclick = () => toggleRecord('video');
 $('recAudio').onclick = () => toggleRecord('audio');
 $('replay').onclick = toggleReplay;
 $('startDrone').onclick = startDrone;
-$('stopDrone').onclick = stopDrone;
+$('stopDrone').onclick = () => { keepUserDrone(); stopDrone(); };
 $('newSeq').onclick = newSequence;
 $('playSeq').onclick = playSequence;
 $('ticksBtn').onclick = () => {
